@@ -3,6 +3,7 @@ import '../../models/kelas_model.dart';
 import '../../services/auth_service.dart';
 import '../../services/presensi_service.dart';
 import 'rekap_presensi_screen.dart';
+import 'input_nilai_screen.dart';
 
 class DetailKelasScreen extends StatefulWidget {
   final KelasModel kelas;
@@ -88,6 +89,25 @@ class _DetailKelasScreenState extends State<DetailKelasScreen> {
                         ? 'Membuka sesi...'
                         : 'Buka Sesi Presensi Baru'),
                     style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                SizedBox(
+                  width: double.infinity,
+                  child: OutlinedButton.icon(
+                    onPressed: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => InputNilaiScreen(kelas: widget.kelas),
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.grade),
+                    label: const Text('Input Nilai Mahasiswa'),
+                    style: OutlinedButton.styleFrom(
                       padding: const EdgeInsets.symmetric(vertical: 14),
                     ),
                   ),
