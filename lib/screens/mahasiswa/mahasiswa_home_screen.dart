@@ -4,7 +4,7 @@ import '../../services/kelas_service.dart';
 import '../../models/kelas_model.dart';
 import '../auth/login_screen.dart';
 import 'daftar_kelas_screen.dart';
-
+import 'detail_kelas_mhs_screen.dart';
 class MahasiswaHomeScreen extends StatelessWidget {
   const MahasiswaHomeScreen({super.key});
 
@@ -63,9 +63,14 @@ class MahasiswaHomeScreen extends StatelessWidget {
                   subtitle: Text(
                     '${kelas.kodeMataKuliah} • ${kelas.hari}, ${kelas.jamMulai} - ${kelas.jamSelesai}',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                                    trailing: const Icon(Icons.chevron_right),
                   onTap: () {
-                    // Nanti diarahkan ke detail kelas / presensi
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DetailKelasMhsScreen(kelas: kelas),
+                      ),
+                    );
                   },
                 ),
               );

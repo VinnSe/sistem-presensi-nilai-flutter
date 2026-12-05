@@ -4,6 +4,7 @@ import '../../services/kelas_service.dart';
 import '../../models/kelas_model.dart';
 import '../auth/login_screen.dart';
 import 'buat_kelas_screen.dart';
+import 'detail_kelas_screen.dart';
 
 class DosenHomeScreen extends StatelessWidget {
   const DosenHomeScreen({super.key});
@@ -63,9 +64,14 @@ class DosenHomeScreen extends StatelessWidget {
                   subtitle: Text(
                     '${kelas.kodeMataKuliah} • ${kelas.hari}, ${kelas.jamMulai} - ${kelas.jamSelesai}',
                   ),
-                  trailing: const Icon(Icons.chevron_right),
+                                    trailing: const Icon(Icons.chevron_right),
                   onTap: () {
-                    // Nanti diarahkan ke detail kelas
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => DetailKelasScreen(kelas: kelas),
+                      ),
+                    );
                   },
                 ),
               );

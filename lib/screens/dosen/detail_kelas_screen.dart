@@ -1,0 +1,163 @@
+import 'package:flutter/material.dart';
+import '../../models/kelas_model.dart';
+import '../../services/auth_service.dart';
+import '../../services/presensi_service.dart';
+import 'rekap_presensi_screen.dart';
+
+class DetailKelasScreen extends StatefulWidget {
+  final KelasModel kelas;
+
+  const DetailKelasScreen({super.key, required this.kelas});
+
+  @override
+  State<DetailKelasScreen> createState() => _DetailKelasScreenState();
+}
+
+class _DetailKelasScreenState extends State<DetailKelasScreen> {
+  final PresensiService _presensiService = PresensiService();
+  final AuthService _authService = AuthService();
+  bool _isLoading = false;
+
+  Future<void> _bukaSesiPresensi() async {
+    setState(() => _isLoading = true);
+
+    String kode = await _presensiService.bukaSesiPresensi(
+      kelasId: widget.kelas.id,
+      dosenId: _authService.currentUser!.uid,
+    );
+
+    setState(() => _isLoading = false);
+
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Sesi Presensi Dibuka'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Bagikan kode ini ke mahasiswa:'),
+            const SizedBox(height: 16),
+            Text(
+              kode,
+              style: const TextStyle(
+                fontSize: 36,
+                fontWeight: FontWeight.bold,
+                letterSpacing: 4,
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('Tutup'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      appBar: AppBar(title: Text(widget.kelas.namaMataKuliah)),
+      body: Column(
+        children: [
+          Padding(
+            padding: const EdgeInsets.all(16),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  widget.kelas.kodeMataKuliah,
+                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+                Text(
+                  '${widget.kelas.hari}, ${widget.kelas.jamMulai} - ${widget.kelas.jamSelesai}',
+                  style: const TextStyle(fontSize: 16, color: Colors.grey),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  child: ElevatedButton.icon(
+                    onPressed: _isLoading ? null : _bukaSesiPresensi,
+                    icon: const Icon(Icons.qr_code),
+                    label: Text(_isLoading
+                        ? 'Membuka sesi...'
+                        : 'Buka Sesi Presensi Baru'),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(vertical: 14),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const Divider(),
+          const Padding(
+            padding: EdgeInsets.all(16),
+            child: Align(
+              alignment: Alignment.centerLeft,
+              child: Text(
+                'Riwayat Sesi Presensi',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
+              ),
+            ),
+          ),
+          Expanded(
+            child: StreamBuilder<List<Map<String, dynamic>>>(
+              stream: _presensiService.getSesiByKelas(widget.kelas.id),
+              builder: (context, snapshot) {
+                if (!snapshot.hasData || snapshot.data!.isEmpty) {
+                  return const Center(
+                    child: Text('Belum ada sesi presensi.'),
+                  );
+                }
+
+                final sesiList = snapshot.data!;
+                sesiList.sort((a, b) =>
+                    (b['pertemuanKe'] as int).compareTo(a['pertemuanKe'] as int));
+
+                return ListView.builder(
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  itemCount: sesiList.length,
+                  itemBuilder: (context, index) {
+                    final sesi = sesiList[index];
+                    bool aktif = sesi['status'] == 'aktif';
+
+                    return Card(
+                      child: ListTile(
+                        title: Text('Pertemuan ke-${sesi['pertemuanKe']}'),
+                        subtitle: Text('Kode: ${sesi['kodePresensi']}'),
+                        trailing: Chip(
+                          label: Text(aktif ? 'Aktif' : 'Ditutup'),
+                          backgroundColor:
+                              aktif ? Colors.green : Colors.grey,
+                          labelStyle: const TextStyle(color: Colors.white),
+                        ),
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => RekapPresensiScreen(
+                                sesiId: sesi['id'],
+                                pertemuanKe: sesi['pertemuanKe'],
+                                kodePresensi: sesi['kodePresensi'],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    );
+                  },
+                );
+              },
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
