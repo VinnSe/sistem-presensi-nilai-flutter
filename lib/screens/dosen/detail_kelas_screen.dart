@@ -22,6 +22,20 @@ class _DetailKelasScreenState extends State<DetailKelasScreen> {
   Future<void> _bukaSesiPresensi() async {
     setState(() => _isLoading = true);
 
+    // Cegah membuka sesi baru kalau masih ada sesi aktif
+    final sesiAktif = await _presensiService.getSesiAktif(widget.kelas.id);
+    if (sesiAktif != null) {
+      setState(() => _isLoading = false);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text(
+              'Masih ada sesi yang aktif. Tutup dulu sebelum membuka sesi baru.'),
+        ),
+      );
+      return;
+    }
+
     String kode = await _presensiService.bukaSesiPresensi(
       kelasId: widget.kelas.id,
       dosenId: _authService.currentUser!.uid,
@@ -58,6 +72,35 @@ class _DetailKelasScreenState extends State<DetailKelasScreen> {
         ],
       ),
     );
+  }
+
+  Future<void> _konfirmasiTutupSesi(String sesiId, int pertemuanKe) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Tutup Sesi?'),
+        content: Text(
+            'Sesi Pertemuan ke-$pertemuanKe akan ditutup. Mahasiswa tidak bisa lagi presensi di sesi ini.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Tutup Sesi'),
+          ),
+        ],
+      ),
+    );
+
+    if (yakin == true) {
+      await _presensiService.tutupSesi(sesiId);
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Sesi Pertemuan ke-$pertemuanKe ditutup.')),
+      );
+    }
   }
 
   @override
@@ -151,11 +194,24 @@ class _DetailKelasScreenState extends State<DetailKelasScreen> {
                       child: ListTile(
                         title: Text('Pertemuan ke-${sesi['pertemuanKe']}'),
                         subtitle: Text('Kode: ${sesi['kodePresensi']}'),
-                        trailing: Chip(
-                          label: Text(aktif ? 'Aktif' : 'Ditutup'),
-                          backgroundColor:
-                              aktif ? Colors.green : Colors.grey,
-                          labelStyle: const TextStyle(color: Colors.white),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (aktif)
+                              TextButton(
+                                onPressed: () => _konfirmasiTutupSesi(
+                                  sesi['id'],
+                                  sesi['pertemuanKe'],
+                                ),
+                                child: const Text('Tutup'),
+                              ),
+                            Chip(
+                              label: Text(aktif ? 'Aktif' : 'Ditutup'),
+                              backgroundColor:
+                                  aktif ? Colors.green : Colors.grey,
+                              labelStyle: const TextStyle(color: Colors.white),
+                            ),
+                          ],
                         ),
                         onTap: () {
                           Navigator.push(
