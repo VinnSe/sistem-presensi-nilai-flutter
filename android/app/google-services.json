@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "325296606446",
+    "project_id": "sistem-presensi-nilai",
+    "storage_bucket": "sistem-presensi-nilai.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:325296606446:android:93a6818f84a59f9e72b7ff",
+        "android_client_info": {
+          "package_name": "com.example.sistem_presensi_nilai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCHkLLMpTm96iSonviTbDQ5yw6n2SSg1Yg"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
