@@ -123,4 +123,17 @@ class PresensiService {
         .snapshots()
         .map((snapshot) => snapshot.docs.map((doc) => doc.data()).toList());
   }
+
+  // Riwayat kehadiran seorang mahasiswa di sebuah kelas
+  Stream<List<Map<String, dynamic>>> getKehadiranMahasiswa(
+      String kelasId, String mahasiswaId) {
+    return _firestore
+        .collection('kehadiran')
+        .where('mahasiswaId', isEqualTo: mahasiswaId)
+        .snapshots()
+        .map((snapshot) => snapshot.docs
+            .map((doc) => doc.data())
+            .where((d) => d['kelasId'] == kelasId)
+            .toList());
+  }
 }
