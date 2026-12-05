@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import '../../services/auth_service.dart';
+import '../../services/kelas_service.dart';
+import '../../models/kelas_model.dart';
 import '../auth/login_screen.dart';
+import 'daftar_kelas_screen.dart';
 
 class MahasiswaHomeScreen extends StatelessWidget {
   const MahasiswaHomeScreen({super.key});
@@ -8,6 +11,8 @@ class MahasiswaHomeScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final AuthService authService = AuthService();
+    final KelasService kelasService = KelasService();
+    final String mahasiswaId = authService.currentUser!.uid;
 
     return Scaffold(
       appBar: AppBar(
@@ -28,12 +33,55 @@ class MahasiswaHomeScreen extends StatelessWidget {
           ),
         ],
       ),
-      body: const Center(
-        child: Text(
-          'Selamat datang, Mahasiswa!\n(Fitur presensi & lihat nilai menyusul)',
-          textAlign: TextAlign.center,
-          style: TextStyle(fontSize: 16),
-        ),
+      body: StreamBuilder<List<KelasModel>>(
+        stream: kelasService.getKelasJoinedByMahasiswa(mahasiswaId),
+        builder: (context, snapshot) {
+          if (snapshot.connectionState == ConnectionState.waiting) {
+            return const Center(child: CircularProgressIndicator());
+          }
+
+          if (!snapshot.hasData || snapshot.data!.isEmpty) {
+            return const Center(
+              child: Text(
+                'Kamu belum join kelas apapun.\nTekan tombol + untuk melihat semua kelas.',
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+
+          final kelasList = snapshot.data!;
+
+          return ListView.builder(
+            padding: const EdgeInsets.all(16),
+            itemCount: kelasList.length,
+            itemBuilder: (context, index) {
+              final kelas = kelasList[index];
+              return Card(
+                margin: const EdgeInsets.only(bottom: 12),
+                child: ListTile(
+                  title: Text(kelas.namaMataKuliah),
+                  subtitle: Text(
+                    '${kelas.kodeMataKuliah} • ${kelas.hari}, ${kelas.jamMulai} - ${kelas.jamSelesai}',
+                  ),
+                  trailing: const Icon(Icons.chevron_right),
+                  onTap: () {
+                    // Nanti diarahkan ke detail kelas / presensi
+                  },
+                ),
+              );
+            },
+          );
+        },
+      ),
+      floatingActionButton: FloatingActionButton(
+        onPressed: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(builder: (_) => const DaftarKelasScreen()),
+          );
+        },
+        tooltip: 'Lihat Semua Kelas',
+        child: const Icon(Icons.search),
       ),
     );
   }

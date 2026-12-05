@@ -50,4 +50,48 @@ class KelasService {
   Future<void> hapusKelas(String kelasId) async {
     await _firestore.collection('kelas').doc(kelasId).delete();
   }
+
+  // Mahasiswa join ke sebuah kelas
+  Future<void> joinKelas({
+    required String kelasId,
+    required String mahasiswaId,
+    required String nama,
+    required String nim,
+  }) async {
+    String docId = '${kelasId}_$mahasiswaId'; // ID unik gabungan kelas + mahasiswa
+
+    await _firestore.collection('pendaftaran_kelas').doc(docId).set({
+      'kelasId': kelasId,
+      'mahasiswaId': mahasiswaId,
+      'nama': nama,
+      'nim': nim,
+      'joinedAt': DateTime.now(),
+    });
+  }
+
+  // Cek apakah mahasiswa sudah join kelas tertentu
+  Future<bool> sudahJoinKelas(String kelasId, String mahasiswaId) async {
+    String docId = '${kelasId}_$mahasiswaId';
+    final doc = await _firestore.collection('pendaftaran_kelas').doc(docId).get();
+    return doc.exists;
+  }
+
+  // Mendapatkan daftar kelas yang sudah di-join mahasiswa (real-time)
+  Stream<List<KelasModel>> getKelasJoinedByMahasiswa(String mahasiswaId) {
+    return _firestore
+        .collection('pendaftaran_kelas')
+        .where('mahasiswaId', isEqualTo: mahasiswaId)
+        .snapshots()
+        .asyncMap((snapshot) async {
+      List<KelasModel> kelasList = [];
+      for (var doc in snapshot.docs) {
+        final kelasId = doc.data()['kelasId'] as String;
+        final kelasDoc = await _firestore.collection('kelas').doc(kelasId).get();
+        if (kelasDoc.exists) {
+          kelasList.add(KelasModel.fromMap(kelasDoc.data()!, kelasDoc.id));
+        }
+      }
+      return kelasList;
+    });
+  }
 }
