@@ -25,12 +25,6 @@ Proyek ini dibuat sebagai tugas UAS mata kuliah **Pemrograman Mobile** (Program 
 - Melihat total kehadiran
 - Melihat nilai Tugas, UTS, UAS, dan nilai akhir
 
-### Perhitungan Nilai Akhir
-
-```
-Nilai Akhir = (Tugas x 20%) + (UTS x 30%) + (UAS x 50%)
-```
-
 ## Teknologi
 
 | Komponen | Teknologi |
