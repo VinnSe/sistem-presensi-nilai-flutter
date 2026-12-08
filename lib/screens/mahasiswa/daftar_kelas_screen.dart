@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../services/auth_service.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/kelas_service.dart';
 import '../../models/kelas_model.dart';
 
@@ -11,21 +12,33 @@ class DaftarKelasScreen extends StatefulWidget {
 }
 
 class _DaftarKelasScreenState extends State<DaftarKelasScreen> {
-  final AuthService _authService = AuthService();
   final KelasService _kelasService = KelasService();
 
-  // Menyimpan status join tiap kelas secara lokal, supaya bisa langsung update UI
+  // Menyimpan status join tiap kelas secara lokal, supaya UI langsung update
   final Map<String, bool> _statusJoin = {};
 
   @override
   Widget build(BuildContext context) {
-    final String mahasiswaId = _authService.currentUser!.uid;
+    // read: cukup membaca data pengguna sekali
+    final user = context.read<AuthProvider>().user!;
 
     return Scaffold(
       appBar: AppBar(title: const Text('Semua Kelas')),
       body: StreamBuilder<List<KelasModel>>(
         stream: _kelasService.getAllKelas(),
         builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Gagal memuat daftar kelas.\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
@@ -42,9 +55,9 @@ class _DaftarKelasScreenState extends State<DaftarKelasScreen> {
             itemBuilder: (context, index) {
               final kelas = kelasList[index];
 
-              // Kalau status belum dicek, cek sekali dan simpan ke cache lokal
+              // Cek status join sekali, lalu simpan di cache lokal
               if (!_statusJoin.containsKey(kelas.id)) {
-                _kelasService.sudahJoinKelas(kelas.id, mahasiswaId).then((value) {
+                _kelasService.sudahJoinKelas(kelas.id, user.uid).then((value) {
                   if (mounted) {
                     setState(() => _statusJoin[kelas.id] = value);
                   }
@@ -67,23 +80,24 @@ class _DaftarKelasScreenState extends State<DaftarKelasScreen> {
                           labelStyle: TextStyle(color: Colors.white),
                         )
                       : ElevatedButton(
-                          onPressed: () async {
-                            final userData =
-                                await _authService.getUserData(mahasiswaId);
-                            if (userData == null) return;
+                                                    onPressed: () async {
+                            // Ambil messenger SEBELUM await, supaya context
+                            // tidak dipakai setelah proses asinkron
+                            final messenger = ScaffoldMessenger.of(context);
 
+                            // Nama dan NIM diambil dari Provider
                             await _kelasService.joinKelas(
                               kelasId: kelas.id,
-                              mahasiswaId: mahasiswaId,
-                              nama: userData.nama,
-                              nim: userData.nimNip,
+                              mahasiswaId: user.uid,
+                              nama: user.nama,
+                              nim: user.nimNip,
                             );
 
                             if (!mounted) return;
 
                             setState(() => _statusJoin[kelas.id] = true);
 
-                            ScaffoldMessenger.of(context).showSnackBar(
+                            messenger.showSnackBar(
                               SnackBar(
                                 content: Text(
                                     'Berhasil join ${kelas.namaMataKuliah}'),
