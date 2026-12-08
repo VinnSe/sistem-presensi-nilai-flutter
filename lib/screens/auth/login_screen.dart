@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
-import '../../services/auth_service.dart';
-import '../../models/user_model.dart';
+import 'package:provider/provider.dart';
+import '../../providers/auth_provider.dart';
 import 'register_screen.dart';
 import '../dosen/dosen_home_screen.dart';
 import '../mahasiswa/mahasiswa_home_screen.dart';
@@ -14,19 +14,15 @@ class LoginScreen extends StatefulWidget {
 
 class _LoginScreenState extends State<LoginScreen> {
   final _formKey = GlobalKey<FormState>();
-  final AuthService _authService = AuthService();
-
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
-
-  bool _isLoading = false;
 
   Future<void> _handleLogin() async {
     if (!_formKey.currentState!.validate()) return;
 
-    setState(() => _isLoading = true);
+    final auth = context.read<AuthProvider>();
 
-    String? error = await _authService.login(
+    String? error = await auth.login(
       email: _emailController.text.trim(),
       password: _passwordController.text.trim(),
     );
@@ -34,40 +30,20 @@ class _LoginScreenState extends State<LoginScreen> {
     if (!mounted) return;
 
     if (error != null) {
-      setState(() => _isLoading = false);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error)),
       );
       return;
     }
 
-    // Login berhasil, ambil data role user dari Firestore
-    String uid = _authService.currentUser!.uid;
-    UserModel? userData = await _authService.getUserData(uid);
-
-    setState(() => _isLoading = false);
-
-    if (!mounted) return;
-
-    if (userData == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data pengguna tidak ditemukan.')),
-      );
-      return;
-    }
-
     // Arahkan ke halaman sesuai role
-    if (userData.role == 'dosen') {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const DosenHomeScreen()),
-      );
-    } else {
-      Navigator.pushReplacement(
-        context,
-        MaterialPageRoute(builder: (_) => const MahasiswaHomeScreen()),
-      );
-    }
+    final Widget tujuan =
+        auth.isDosen ? const DosenHomeScreen() : const MahasiswaHomeScreen();
+
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(builder: (_) => tujuan),
+    );
   }
 
   @override
@@ -79,6 +55,9 @@ class _LoginScreenState extends State<LoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    // watch: layar dibangun ulang saat status loading berubah
+    final isLoading = context.watch<AuthProvider>().isLoading;
+
     return Scaffold(
       appBar: AppBar(title: const Text('Login')),
       body: Padding(
@@ -95,12 +74,11 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
               const SizedBox(height: 16),
               const Text(
-                'Sistem Presensi & Nilai',
+                'Absensi dan Presensi',
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 22, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 40),
-
               TextFormField(
                 controller: _emailController,
                 decoration: const InputDecoration(
@@ -108,13 +86,11 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: OutlineInputBorder(),
                 ),
                 keyboardType: TextInputType.emailAddress,
-                validator: (value) =>
-                    value == null || !value.contains('@')
-                        ? 'Email tidak valid'
-                        : null,
+                validator: (value) => value == null || !value.contains('@')
+                    ? 'Email tidak valid'
+                    : null,
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _passwordController,
                 decoration: const InputDecoration(
@@ -122,12 +98,12 @@ class _LoginScreenState extends State<LoginScreen> {
                   border: OutlineInputBorder(),
                 ),
                 obscureText: true,
-                validator: (value) =>
-                    value == null || value.isEmpty ? 'Password wajib diisi' : null,
+                validator: (value) => value == null || value.isEmpty
+                    ? 'Password wajib diisi'
+                    : null,
               ),
               const SizedBox(height: 24),
-
-              _isLoading
+              isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : ElevatedButton(
                       onPressed: _handleLogin,
@@ -137,7 +113,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: const Text('Login'),
                     ),
               const SizedBox(height: 16),
-
               TextButton(
                 onPressed: () {
                   Navigator.pushReplacement(

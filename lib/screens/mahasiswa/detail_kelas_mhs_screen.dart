@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../models/kelas_model.dart';
-import '../../services/auth_service.dart';
+import '../../providers/auth_provider.dart';
 import '../../services/presensi_service.dart';
 import '../../services/nilai_service.dart';
 
@@ -16,34 +17,28 @@ class DetailKelasMhsScreen extends StatefulWidget {
 class _DetailKelasMhsScreenState extends State<DetailKelasMhsScreen> {
   final PresensiService _presensiService = PresensiService();
   final NilaiService _nilaiService = NilaiService();
-  final AuthService _authService = AuthService();
   final _kodeController = TextEditingController();
   bool _isLoading = false;
 
   Future<void> _submitPresensi() async {
     if (_kodeController.text.trim().isEmpty) return;
 
+    // Data mahasiswa diambil dari Provider
+    final user = context.read<AuthProvider>().user!;
+
     setState(() => _isLoading = true);
-
-    final mahasiswaId = _authService.currentUser!.uid;
-    final userData = await _authService.getUserData(mahasiswaId);
-
-    if (userData == null) {
-      setState(() => _isLoading = false);
-      return;
-    }
 
     String? error = await _presensiService.submitPresensi(
       kelasId: widget.kelas.id,
-      mahasiswaId: mahasiswaId,
-      nama: userData.nama,
-      nim: userData.nimNip,
+      mahasiswaId: user.uid,
+      nama: user.nama,
+      nim: user.nimNip,
       kodeInput: _kodeController.text,
     );
 
-    setState(() => _isLoading = false);
-
     if (!mounted) return;
+
+    setState(() => _isLoading = false);
 
     ScaffoldMessenger.of(context).showSnackBar(
       SnackBar(content: Text(error ?? 'Presensi berhasil!')),
@@ -75,7 +70,7 @@ class _DetailKelasMhsScreenState extends State<DetailKelasMhsScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mahasiswaId = _authService.currentUser!.uid;
+    final mahasiswaId = context.read<AuthProvider>().user!.uid;
 
     return Scaffold(
       appBar: AppBar(title: Text(widget.kelas.namaMataKuliah)),
@@ -123,6 +118,9 @@ class _DetailKelasMhsScreenState extends State<DetailKelasMhsScreen> {
             stream: _presensiService.getKehadiranMahasiswa(
                 widget.kelas.id, mahasiswaId),
             builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Text('Gagal memuat data kehadiran.');
+              }
               final total = snapshot.data?.length ?? 0;
               return Text(
                 'Total kehadiran kamu: $total pertemuan',
@@ -144,6 +142,15 @@ class _DetailKelasMhsScreenState extends State<DetailKelasMhsScreen> {
           StreamBuilder<List<Map<String, dynamic>>>(
             stream: _nilaiService.getNilaiByMahasiswa(mahasiswaId),
             builder: (context, snapshot) {
+              if (snapshot.hasError) {
+                return const Card(
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: Text('Gagal memuat nilai.'),
+                  ),
+                );
+              }
+
               if (!snapshot.hasData) {
                 return const Center(child: CircularProgressIndicator());
               }
