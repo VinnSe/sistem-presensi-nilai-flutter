@@ -37,10 +37,25 @@ class RekapPresensiScreen extends StatelessWidget {
             child: StreamBuilder<List<Map<String, dynamic>>>(
               stream: presensiService.getKehadiranBySesi(sesiId),
               builder: (context, snapshot) {
+                // Keadaan ERROR
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Gagal memuat rekap kehadiran.\n${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
+                // Keadaan LOADING
                 if (snapshot.connectionState == ConnectionState.waiting) {
                   return const Center(child: CircularProgressIndicator());
                 }
 
+                // Keadaan KOSONG
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const Center(
                     child: Text('Belum ada mahasiswa yang presensi.'),
@@ -48,7 +63,6 @@ class RekapPresensiScreen extends StatelessWidget {
                 }
 
                 final kehadiranList = snapshot.data!;
-                // Urutkan berdasarkan nama
                 kehadiranList.sort((a, b) =>
                     (a['nama'] as String).compareTo(b['nama'] as String));
 

@@ -68,6 +68,15 @@ class InputNilaiScreen extends StatelessWidget {
     );
   }
 
+  Widget _pesanTengah(String pesan) {
+    return Center(
+      child: Padding(
+        padding: const EdgeInsets.all(24),
+        child: Text(pesan, textAlign: TextAlign.center),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final service = NilaiService();
@@ -77,18 +86,31 @@ class InputNilaiScreen extends StatelessWidget {
       body: StreamBuilder<List<Map<String, dynamic>>>(
         stream: service.getMahasiswaByKelas(kelas.id),
         builder: (context, mhsSnap) {
+          // Keadaan ERROR
+          if (mhsSnap.hasError) {
+            return _pesanTengah(
+                'Gagal memuat daftar mahasiswa.\n${mhsSnap.error}');
+          }
+
+          // Keadaan LOADING
           if (!mhsSnap.hasData) {
             return const Center(child: CircularProgressIndicator());
           }
+
           final mhsList = mhsSnap.data!;
+
+          // Keadaan KOSONG
           if (mhsList.isEmpty) {
-            return const Center(
-                child: Text('Belum ada mahasiswa yang join kelas ini.'));
+            return _pesanTengah('Belum ada mahasiswa yang join kelas ini.');
           }
 
           return StreamBuilder<Map<String, Map<String, dynamic>>>(
             stream: service.getNilaiByKelas(kelas.id),
             builder: (context, nilaiSnap) {
+              if (nilaiSnap.hasError) {
+                return _pesanTengah('Gagal memuat nilai.\n${nilaiSnap.error}');
+              }
+
               final nilaiMap = nilaiSnap.data ?? {};
 
               return ListView.builder(

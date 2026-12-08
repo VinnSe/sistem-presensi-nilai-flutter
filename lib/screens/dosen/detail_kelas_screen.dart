@@ -173,6 +173,25 @@ class _DetailKelasScreenState extends State<DetailKelasScreen> {
             child: StreamBuilder<List<Map<String, dynamic>>>(
               stream: _presensiService.getSesiByKelas(widget.kelas.id),
               builder: (context, snapshot) {
+                // Keadaan ERROR
+                if (snapshot.hasError) {
+                  return Center(
+                    child: Padding(
+                      padding: const EdgeInsets.all(24),
+                      child: Text(
+                        'Gagal memuat riwayat sesi.\n${snapshot.error}',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  );
+                }
+
+                // Keadaan LOADING
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+
+                // Keadaan KOSONG
                 if (!snapshot.hasData || snapshot.data!.isEmpty) {
                   return const Center(
                     child: Text('Belum ada sesi presensi.'),
