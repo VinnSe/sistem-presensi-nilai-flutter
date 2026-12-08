@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import '../../models/kelas_model.dart';
 import '../../services/kelas_service.dart';
 
 class BuatKelasScreen extends StatefulWidget {
   final String dosenId;
+  final KelasModel? kelas; // null = mode buat, terisi = mode edit
 
-  const BuatKelasScreen({super.key, required this.dosenId});
+  const BuatKelasScreen({super.key, required this.dosenId, this.kelas});
 
   @override
   State<BuatKelasScreen> createState() => _BuatKelasScreenState();
@@ -14,42 +16,72 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
   final _formKey = GlobalKey<FormState>();
   final KelasService _kelasService = KelasService();
 
-  final _namaMataKuliahController = TextEditingController();
-  final _kodeMataKuliahController = TextEditingController();
-  final _jamMulaiController = TextEditingController();
-  final _jamSelesaiController = TextEditingController();
+  late final TextEditingController _namaMataKuliahController;
+  late final TextEditingController _kodeMataKuliahController;
+  late final TextEditingController _jamMulaiController;
+  late final TextEditingController _jamSelesaiController;
 
-  String _selectedHari = 'Senin';
+  late String _selectedHari;
   bool _isLoading = false;
 
   final List<String> _hariList = [
     'Senin', 'Selasa', 'Rabu', 'Kamis', 'Jumat', 'Sabtu'
   ];
 
-  Future<void> _handleBuatKelas() async {
+  bool get _modeEdit => widget.kelas != null;
+
+  @override
+  void initState() {
+    super.initState();
+    // Kalau mode edit, isi form dengan data kelas yang ada
+    final k = widget.kelas;
+    _namaMataKuliahController =
+        TextEditingController(text: k?.namaMataKuliah ?? '');
+    _kodeMataKuliahController =
+        TextEditingController(text: k?.kodeMataKuliah ?? '');
+    _jamMulaiController = TextEditingController(text: k?.jamMulai ?? '');
+    _jamSelesaiController = TextEditingController(text: k?.jamSelesai ?? '');
+    _selectedHari = k?.hari ?? 'Senin';
+  }
+
+  Future<void> _handleSimpan() async {
     if (!_formKey.currentState!.validate()) return;
 
     setState(() => _isLoading = true);
 
     try {
-      await _kelasService.buatKelas(
-        namaMataKuliah: _namaMataKuliahController.text.trim(),
-        kodeMataKuliah: _kodeMataKuliahController.text.trim(),
-        dosenId: widget.dosenId,
-        hari: _selectedHari,
-        jamMulai: _jamMulaiController.text.trim(),
-        jamSelesai: _jamSelesaiController.text.trim(),
-      );
+      if (_modeEdit) {
+        await _kelasService.updateKelas(
+          kelasId: widget.kelas!.id,
+          namaMataKuliah: _namaMataKuliahController.text.trim(),
+          kodeMataKuliah: _kodeMataKuliahController.text.trim(),
+          hari: _selectedHari,
+          jamMulai: _jamMulaiController.text.trim(),
+          jamSelesai: _jamSelesaiController.text.trim(),
+        );
+      } else {
+        await _kelasService.buatKelas(
+          namaMataKuliah: _namaMataKuliahController.text.trim(),
+          kodeMataKuliah: _kodeMataKuliahController.text.trim(),
+          dosenId: widget.dosenId,
+          hari: _selectedHari,
+          jamMulai: _jamMulaiController.text.trim(),
+          jamSelesai: _jamSelesaiController.text.trim(),
+        );
+      }
 
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Kelas berhasil dibuat!')),
+        SnackBar(
+          content: Text(
+              _modeEdit ? 'Kelas berhasil diperbarui!' : 'Kelas berhasil dibuat!'),
+        ),
       );
       Navigator.pop(context);
     } catch (e) {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal membuat kelas: $e')),
+        SnackBar(content: Text('Gagal menyimpan kelas: $e')),
       );
     } finally {
       if (mounted) setState(() => _isLoading = false);
@@ -68,7 +100,7 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Buat Kelas Baru')),
+      appBar: AppBar(title: Text(_modeEdit ? 'Edit Kelas' : 'Buat Kelas Baru')),
       body: Padding(
         padding: const EdgeInsets.all(24.0),
         child: Form(
@@ -85,7 +117,6 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
                     value == null || value.isEmpty ? 'Wajib diisi' : null,
               ),
               const SizedBox(height: 16),
-
               TextFormField(
                 controller: _kodeMataKuliahController,
                 decoration: const InputDecoration(
@@ -96,7 +127,6 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
                     value == null || value.isEmpty ? 'Wajib diisi' : null,
               ),
               const SizedBox(height: 16),
-
               DropdownButtonFormField<String>(
                 initialValue: _selectedHari,
                 decoration: const InputDecoration(
@@ -112,7 +142,6 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
                 },
               ),
               const SizedBox(height: 16),
-
               Row(
                 children: [
                   Expanded(
@@ -143,15 +172,14 @@ class _BuatKelasScreenState extends State<BuatKelasScreen> {
                 ],
               ),
               const SizedBox(height: 24),
-
               _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : ElevatedButton(
-                      onPressed: _handleBuatKelas,
+                      onPressed: _handleSimpan,
                       style: ElevatedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 16),
                       ),
-                      child: const Text('Simpan Kelas'),
+                      child: Text(_modeEdit ? 'Simpan Perubahan' : 'Simpan Kelas'),
                     ),
             ],
           ),

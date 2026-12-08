@@ -9,6 +9,41 @@ import 'detail_kelas_screen.dart';
 class DosenHomeScreen extends StatelessWidget {
   const DosenHomeScreen({super.key});
 
+  Future<void> _konfirmasiHapus(
+    BuildContext context,
+    KelasService kelasService,
+    KelasModel kelas,
+  ) async {
+    final yakin = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const Text('Hapus Kelas?'),
+        content: Text(
+          'Kelas "${kelas.namaMataKuliah}" akan dihapus. Tindakan ini tidak bisa dibatalkan.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const Text('Batal'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            child: const Text('Hapus'),
+          ),
+        ],
+      ),
+    );
+
+    if (yakin == true) {
+      await kelasService.hapusKelas(kelas.id);
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Kelas "${kelas.namaMataKuliah}" dihapus.')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final AuthService authService = AuthService();
@@ -37,10 +72,25 @@ class DosenHomeScreen extends StatelessWidget {
       body: StreamBuilder<List<KelasModel>>(
         stream: kelasService.getKelasByDosen(dosenId),
         builder: (context, snapshot) {
+          // Keadaan ERROR
+          if (snapshot.hasError) {
+            return Center(
+              child: Padding(
+                padding: const EdgeInsets.all(24),
+                child: Text(
+                  'Gagal memuat data kelas.\n${snapshot.error}',
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            );
+          }
+
+          // Keadaan LOADING
           if (snapshot.connectionState == ConnectionState.waiting) {
             return const Center(child: CircularProgressIndicator());
           }
 
+          // Keadaan KOSONG
           if (!snapshot.hasData || snapshot.data!.isEmpty) {
             return const Center(
               child: Text(
@@ -64,7 +114,27 @@ class DosenHomeScreen extends StatelessWidget {
                   subtitle: Text(
                     '${kelas.kodeMataKuliah} • ${kelas.hari}, ${kelas.jamMulai} - ${kelas.jamSelesai}',
                   ),
-                                    trailing: const Icon(Icons.chevron_right),
+                  trailing: PopupMenuButton<String>(
+                    onSelected: (value) {
+                      if (value == 'edit') {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => BuatKelasScreen(
+                              dosenId: dosenId,
+                              kelas: kelas,
+                            ),
+                          ),
+                        );
+                      } else if (value == 'hapus') {
+                        _konfirmasiHapus(context, kelasService, kelas);
+                      }
+                    },
+                    itemBuilder: (_) => const [
+                      PopupMenuItem(value: 'edit', child: Text('Edit')),
+                      PopupMenuItem(value: 'hapus', child: Text('Hapus')),
+                    ],
+                  ),
                   onTap: () {
                     Navigator.push(
                       context,
