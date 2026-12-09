@@ -111,8 +111,8 @@ flutter build apk --release
 
 | Peran | Email | Password |
 |---|---|---|
-| Dosen | ISI_EMAIL_DOSEN | ISI_PASSWORD |
-| Mahasiswa | ISI_EMAIL_MAHASISWA | ISI_PASSWORD |
+| Dosen | kelvinradit123@gmail.com | 571121 |
+| Mahasiswa | kelvinseptio679@gmail.com | 571121 |
 
 ## Aset dan Sumber
 
