@@ -104,7 +104,7 @@ flutter build apk --release
 
 ## Unduh APK dan Video
 
-- **APK Release:** ISI_TAUTAN_GITHUB_RELEASES
+- **APK Release:** https://github.com/VinnSe/uas-pemrograman_mobile-701240049-absensi_dan_presensi/releases/tag/v1.0.0
 - **Video penjelasan:** ISI_TAUTAN_VIDEO
 
 ## Akun Uji
