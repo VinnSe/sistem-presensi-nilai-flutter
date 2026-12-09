@@ -1,39 +1,65 @@
 # Absensi dan Presensi
 
-Aplikasi mobile **Sistem Informasi Presensi & Nilai Kelas** berbasis Flutter dan Firebase. Dosen dapat mengelola kelas, membuka sesi presensi, dan menginput nilai. Mahasiswa dapat bergabung ke kelas, melakukan presensi dengan kode, dan melihat nilai serta riwayat kehadirannya.
+Aplikasi mobile **Sistem Informasi Presensi & Nilai Kelas** berbasis Flutter dan Firebase.
 
-Proyek ini dibuat sebagai tugas UAS mata kuliah **Pemrograman Mobile** (Program Studi Sistem Informasi, Fakultas Sains dan Teknologi).
+## Masalah yang Diselesaikan
+
+Presensi di kelas masih sering dicatat manual (kertas atau tanda tangan), sehingga mudah hilang, sulit direkap, dan rawan titip absen. Nilai mahasiswa juga tersebar di banyak catatan. Aplikasi ini memusatkan data kelas, presensi, dan nilai dalam satu sistem: dosen membuka sesi presensi dengan kode, mahasiswa melakukan presensi dengan memasukkan kode, dan keduanya dapat melihat rekap dan nilai secara langsung.
+
+## Identitas
+
+- **Nama:** Kelvin Septio
+- **NIM:** 701240049
+- **Kelas:** SI 5C
+- **Mata Kuliah:** Pemrograman Mobile (SIF65005)
+- **Dosen Pengampu:** Ahmad Nasukha, S.Hum., M.S.I
+- **Program Studi:** Sistem Informasi, UIN Sulthan Thaha Saifuddin Jambi
 
 ## Fitur
 
-### Umum
-- Registrasi dan login dengan email dan password (Firebase Authentication)
-- Dua peran pengguna: **Dosen** dan **Mahasiswa**, dengan tampilan sesuai peran
+**Umum**
+- Registrasi, login, dan logout (Firebase Authentication)
+- Dua peran pengguna: Dosen dan Mahasiswa
 
-### Dosen
-- Membuat kelas (nama, kode mata kuliah, hari, jam mulai dan selesai)
-- Melihat daftar kelas yang dibuat
-- Membuka sesi presensi baru (kode 6 digit dibuat otomatis)
-- Menutup sesi presensi (tidak bisa membuka sesi baru selama masih ada sesi aktif)
-- Melihat rekap kehadiran per pertemuan
-- Menginput nilai Tugas, UTS, dan UAS per mahasiswa dengan nilai akhir otomatis
+**Dosen**
+- CRUD kelas: buat, lihat, ubah, dan hapus (dengan dialog konfirmasi)
+- Buka sesi presensi (kode 6 digit otomatis) dan tutup sesi
+- Rekap kehadiran per pertemuan
+- Input nilai Tugas, UTS, UAS dengan nilai akhir otomatis
 
-### Mahasiswa
-- Melihat semua kelas dan bergabung (join) ke kelas
-- Melihat daftar kelas yang diikuti
-- Melakukan presensi dengan memasukkan kode dari dosen
-- Melihat total kehadiran
-- Melihat nilai Tugas, UTS, UAS, dan nilai akhir
+**Mahasiswa**
+- Lihat semua kelas dan bergabung (join)
+- Presensi dengan kode dari dosen
+- Lihat total kehadiran, nilai, dan nilai akhir
 
-## Teknologi
+Rumus nilai akhir: `(Tugas x 20%) + (UTS x 30%) + (UAS x 50%)`
 
-| Komponen | Teknologi |
+## Screenshot
+
+| Login | Dashboard Dosen | Detail Kelas Dosen |
+|---|---|---|
+| ![Login](screenshots/01_login.png) | ![Dashboard Dosen](screenshots/02_dashboard_dosen.png) | ![Detail Kelas Dosen](screenshots/03_detail_kelas_dosen.png) |
+
+| Rekap Presensi | Input Nilai | Dashboard Mahasiswa |
+|---|---|---|
+| ![Rekap](screenshots/04_rekap_presensi.png) | ![Input Nilai](screenshots/05_input_nilai.png) | ![Dashboard Mahasiswa](screenshots/06_dashboard_mahasiswa.png) |
+
+| Detail Kelas Mahasiswa |
+|---|
+| ![Detail Mahasiswa](screenshots/07_detail_kelas_mahasiswa.png) |
+
+## Teknologi dan Paket
+
+| Komponen | Versi / Keterangan |
 |---|---|
-| Framework | Flutter (Dart) |
-| Autentikasi | Firebase Authentication |
-| Database | Cloud Firestore (NoSQL, real-time) |
-| Keamanan data | Firestore Security Rules |
-| Platform target | Android |
+| Flutter | 3.47.2 (Dart 3.x, Material 3) |
+| firebase_core | ^3.6.0 (terpasang 3.15.2) |
+| firebase_auth | ^5.3.1 (terpasang 5.7.0) |
+| cloud_firestore | ^5.4.3 (terpasang 5.6.12) |
+| provider | ^6.1.2 (state management) |
+| cupertino_icons | ^1.0.8 |
+| flutter_launcher_icons | ^0.14.3 (dev, pembuat ikon aplikasi) |
+| Backend | Firebase (Authentication dan Cloud Firestore) |
 
 ## Struktur Proyek
 
@@ -41,77 +67,63 @@ Proyek ini dibuat sebagai tugas UAS mata kuliah **Pemrograman Mobile** (Program 
 lib/
 ├── main.dart
 ├── firebase_options.dart
-├── models/        # Model data (User, Kelas, SesiPresensi, Kehadiran, Nilai)
-├── services/      # Logika akses Firebase (Auth, Kelas, Presensi, Nilai)
+├── models/      # User, Kelas, SesiPresensi, Kehadiran, Nilai
+├── providers/   # AuthProvider
+├── services/    # Auth, Kelas, Presensi, Nilai (akses Firebase)
 └── screens/
-    ├── auth/      # Login dan Register
-    ├── dosen/     # Halaman khusus dosen
-    └── mahasiswa/ # Halaman khusus mahasiswa
+    ├── auth/        # Login, Register
+    ├── dosen/       # Dashboard, Buat/Edit Kelas, Detail Kelas, Rekap, Input Nilai
+    └── mahasiswa/   # Dashboard, Daftar Kelas, Detail Kelas
+test/
+└── model_test.dart
 ```
-
-## Struktur Database (Firestore)
-
-| Koleksi | Isi |
-|---|---|
-| `users` | Data akun (nama, email, role, NIM/NIP) |
-| `kelas` | Data kelas yang dibuat dosen |
-| `pendaftaran_kelas` | Relasi mahasiswa yang bergabung ke kelas |
-| `sesi_presensi` | Sesi presensi per pertemuan (kode, status aktif/ditutup) |
-| `kehadiran` | Catatan kehadiran mahasiswa per sesi |
-| `nilai` | Nilai Tugas, UTS, UAS, dan nilai akhir |
 
 ## Cara Menjalankan
 
-### Prasyarat
-- Flutter SDK
-- Android Studio atau VS Code dengan ekstensi Flutter dan Dart
-- Perangkat Android (USB debugging) atau emulator
-- Koneksi internet (data tersimpan di Firebase)
-
-### Langkah
-
 ```bash
-# 1. Clone repository
-git clone https://github.com/VinnSe/sistem-presensi-nilai-flutter.git
-cd sistem-presensi-nilai-flutter
-
-# 2. Install dependensi
+git clone https://github.com/VinnSe/uas-mobile-701240049-absensi-presensi.git
+cd uas-mobile-701240049-absensi-presensi
 flutter pub get
-
-# 3. Jalankan aplikasi
 flutter run
 ```
 
-Konfigurasi Firebase (`firebase_options.dart` dan `google-services.json`) sudah disertakan, sehingga aplikasi langsung terhubung ke project Firebase yang digunakan.
+Konfigurasi Firebase (`firebase_options.dart` dan `android/app/google-services.json`) sudah disertakan, sehingga aplikasi langsung terhubung ke project Firebase yang dipakai. Kunci di file tersebut adalah identitas klien, bukan rahasia server; keamanan data dijaga oleh Firestore Security Rules. Aplikasi membutuhkan koneksi internet.
 
-### Build APK
+Menjalankan test dan analisis kode:
+
+```bash
+flutter analyze
+flutter test
+```
+
+Membuat APK release:
 
 ```bash
 flutter build apk --release
 ```
 
-Hasil build berada di `build/app/outputs/flutter-apk/app-release.apk`.
+## Unduh APK dan Video
 
-## Alur Penggunaan Singkat
+- **APK Release:** ISI_TAUTAN_GITHUB_RELEASES
+- **Video penjelasan:** ISI_TAUTAN_VIDEO
 
-1. **Dosen** mendaftar dengan peran Dosen, lalu membuat kelas.
-2. **Mahasiswa** mendaftar dengan peran Mahasiswa, lalu bergabung ke kelas tersebut.
-3. Dosen membuka sesi presensi dan membagikan kode 6 digit.
-4. Mahasiswa memasukkan kode untuk presensi.
-5. Dosen melihat rekap kehadiran dan menginput nilai.
-6. Mahasiswa melihat nilai dan total kehadirannya.
+## Akun Uji
+
+| Peran | Email | Password |
+|---|---|---|
+| Dosen | ISI_EMAIL_DOSEN | ISI_PASSWORD |
+| Mahasiswa | ISI_EMAIL_MAHASISWA | ISI_PASSWORD |
+
+## Aset dan Sumber
+
+- Paket dari pub.dev sebagaimana tabel di atas
+- Ikon aplikasi dibuat dengan bantuan AI (Claude), kemudian dipasang dengan flutter_launcher_icons
+- Alat bantu AI (Claude) dipakai untuk membantu penulisan sebagian kode; rinciannya ada di lampiran laporan
 
 ## Keterbatasan
 
-- Aplikasi membutuhkan koneksi internet karena data tersimpan di Firebase.
-- Peran (dosen/mahasiswa) dipilih sendiri saat registrasi, belum ada verifikasi oleh admin.
-- Validasi kode presensi dilakukan di sisi aplikasi (belum memakai Cloud Functions).
-- Presensi menggunakan kode manual, belum mendukung QR Code atau verifikasi lokasi.
-- Belum ada fitur ekspor laporan ke PDF.
-
-## Pengembang
-
-- **Nama:** (isi nama lengkap)
-- **NIM:** (isi NIM)
-- **Program Studi:** Sistem Informasi
-- **Mata Kuliah:** Pemrograman Mobile
+- Membutuhkan koneksi internet karena data tersimpan di Firebase
+- Peran dipilih sendiri saat registrasi, belum ada verifikasi admin
+- Validasi kode presensi dilakukan di sisi aplikasi
+- Presensi memakai kode manual, belum QR Code atau verifikasi lokasi
+- Data turunan (pendaftaran, sesi, nilai) tidak otomatis terhapus saat kelas dihapus
